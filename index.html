@@ -3,32 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MRRH Biomedical Engineering Maintenance Portal</title>
-  <!-- Tailwind CSS CDN -->
+  <title>MRRH Biomedical Equipment Maintenance Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <!-- Chart.js for Maintenance Analytics -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             mrrh: {
-              50: '#eef6fb',
-              100: '#d7eaf5',
-              600: '#0b6ea8',
-              700: '#095887',
-              800: '#0a466b',
-              900: '#0b2c44',
-              950: '#061b2b'
+              950: '#071b2e',
+              900: '#0b2944',
+              800: '#103c63',
+              700: '#155182',
+              600: '#1d6fa8'
             }
           }
         }
@@ -36,7 +27,6 @@
     };
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; }
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -44,50 +34,104 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+  <!-- Role / Device Sign-In Modal (Department vs Biomedical Unit) -->
+  <div id="roleModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-mrrh-950 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Switch Device Portal Role</h3>
+          <p class="text-xs text-sky-200">Choose how this phone or PC is being used at MRRH</p>
+        </div>
+        <button type="button" onclick="closeRoleModal()" class="text-slate-300 hover:text-white text-xl font-bold px-1">&times;</button>
+      </div>
+      <div class="p-6 space-y-5">
+        <!-- Option 1: Department / Ward -->
+        <form onsubmit="handleDepartmentRoleLogin(event)" class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+          <div class="text-xs font-extrabold uppercase text-mrrh-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-hospital"></i> Hospital Department / Ward Device
+          </div>
+          <select id="roleDeptSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
+            <option value="">-- Select Your Department --</option>
+            <option>Accident &amp; Emergency (Casualty)</option>
+            <option>Intensive Care Unit (ICU)</option>
+            <option>Operating Theatre (Main)</option>
+            <option>Maternity &amp; Labour Ward</option>
+            <option>Neonatal Intensive Care (NICU)</option>
+            <option>Paediatrics Ward</option>
+            <option>Internal Medicine (Medical Ward)</option>
+            <option>Surgical Ward</option>
+            <option>Radiology &amp; Imaging</option>
+            <option>Clinical Laboratory</option>
+            <option>Outpatient Department (OPD)</option>
+            <option>Dental &amp; ENT Clinic</option>
+            <option>Orthopaedics Ward</option>
+            <option>Pharmacy &amp; Stores</option>
+            <option>Dialysis / Renal Unit</option>
+            <option>CSSD (Sterilization Unit)</option>
+          </select>
+          <input id="roleStaffNameInput" type="text" required placeholder="Staff Name (e.g., Sr. Grace K.)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-mrrh-600 hover:bg-mrrh-700 text-white text-xs sm:text-sm font-bold transition">
+            Sign In as Department
+          </button>
+        </form>
+
+        <!-- Option 2: Biomedical Engineering Unit -->
+        <form onsubmit="handleBiomedRoleLogin(event)" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+          <div class="text-xs font-extrabold uppercase text-emerald-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-screwdriver-wrench"></i> Biomedical Engineering Unit Device
+          </div>
+          <input id="roleEngineerNameInput" type="text" required placeholder="Engineer Name (e.g., Eng. Tumusiime)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none" />
+          <input id="roleBiomedPasscodeInput" type="password" required placeholder="Biomed Unit Passcode (Default: MRRH2026)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+            Sign In as Biomed Engineer
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Header & Navigation -->
-  <header class="bg-mrrh-950 text-white shadow-lg sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <!-- Brand -->
+  <header class="bg-mrrh-950 text-white sticky top-0 z-40 shadow-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-mrrh-600 flex items-center justify-center shadow-md shrink-0">
-          <i class="fa-solid fa-kit-medical text-white text-lg"></i>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 text-xl shrink-0">
+          <i class="fa-solid fa-heart-pulse"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">
-            Mbarara Regional Referral Hospital
-          </h1>
-          <p class="text-[11px] sm:text-xs text-sky-200 font-medium">
-            Biomedical Engineering Equipment Maintenance &amp; Fault Portal
-          </p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Mbarara Regional Referral Hospital</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-400/15 text-sky-200 border border-sky-300/25">MRRH Biomed</span>
+          </div>
+          <p class="text-xs text-slate-300">Department-to-Biomedical Engineering Fault Reporting &amp; Maintenance Portal</p>
         </div>
       </div>
 
       <!-- Navigation Tabs & Role Switcher -->
       <div class="flex flex-wrap items-center gap-2">
         <nav class="flex items-center bg-mrrh-900/90 p-1 rounded-xl border border-white/10">
-          <button id="nav-submit" onclick="switchView('submit')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-mrrh-600 text-white transition flex items-center gap-1.5">
+          <button id="nav-submit" type="button" onclick="switchView('submit')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-mrrh-600 text-white transition flex items-center gap-1.5">
             <i class="fa-solid fa-circle-plus"></i><span>Report Fault</span>
           </button>
-          <button id="nav-tickets" onclick="switchView('tickets')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <button id="nav-tickets" type="button" onclick="switchView('tickets')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
             <i class="fa-solid fa-comments"></i><span>Tickets &amp; Chat</span>
             <span id="openTicketBadge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500 text-slate-950 font-bold">0</span>
           </button>
-          <button id="nav-biomed" onclick="switchView('biomed')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <button id="nav-biomed" type="button" onclick="switchView('biomed')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
             <i class="fa-solid fa-screwdriver-wrench"></i><span>Biomed Unit</span>
           </button>
         </nav>
+
+        <button type="button" onclick="openRoleModal()" id="activeRoleBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-[11px] font-semibold transition">
+          <i class="fa-solid fa-user-shield text-emerald-300"></i>
+          <span id="activeRoleLabel">Department Mode</span>
+        </button>
 
         <span id="syncModeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-semibold">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -98,37 +142,21 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
 
-    <!-- =================================================================== -->
-    <!-- VIEW 1: DEPARTMENT EQUIPMENT FAULT REPORTING FORM                   -->
-    <!-- =================================================================== -->
+    <!-- VIEW 1: REPORT EQUIPMENT FAULT (DEPARTMENTS) -->
     <section id="view-submit" class="space-y-6">
-      <div class="bg-gradient-to-r from-mrrh-900 to-mrrh-700 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-sky-100 text-xs font-semibold mb-2">
-            <i class="fa-solid fa-hospital"></i> Department Portal
-          </span>
-          <h2 class="text-xl sm:text-2xl font-extrabold">Log a Medical Equipment Issue</h2>
-          <p class="text-xs sm:text-sm text-sky-100 mt-1 max-w-2xl">
-            Submit a fault report directly to the MRRH Biomedical Engineering Maintenance Unit. You will receive a tracking ID and can chat directly with the assigned engineer.
-          </p>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-mrrh-900 to-mrrh-700 text-white px-6 py-5">
+          <h2 class="text-lg sm:text-xl font-extrabold">Log a Medical Equipment Fault</h2>
+          <p class="text-xs sm:text-sm text-sky-100 mt-0.5">Submit a maintenance ticket directly to the MRRH Biomedical Engineering Unit.</p>
         </div>
-        <div class="bg-white/10 border border-white/15 rounded-xl px-4 py-3 text-xs shrink-0">
-          <div class="text-sky-200 font-semibold uppercase tracking-wider text-[10px]">Urgent / Life-Support Hotline</div>
-          <div class="font-bold text-sm mt-0.5 flex items-center gap-1.5">
-            <i class="fa-solid fa-phone-volume text-emerald-300"></i> Biomed Ext: 204 / On-Call
-          </div>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Fault Report Form -->
-        <form id="faultForm" onsubmit="handleSubmitFault(event)" class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form id="faultForm" onsubmit="handleFaultSubmit(event)" class="p-6 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Hospital Department / Ward *</label>
-              <select id="deptSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-mrrh-600 outline-none">
+              <select id="deptSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-mrrh-600">
                 <option value="">-- Select Department --</option>
                 <option>Accident &amp; Emergency (Casualty)</option>
                 <option>Intensive Care Unit (ICU)</option>
@@ -148,235 +176,167 @@
                 <option>CSSD (Sterilization Unit)</option>
               </select>
             </div>
+
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Room / Bed / Location *</label>
-              <input id="locationInput" type="text" required placeholder="e.g., Theatre 2, Bed 4, Imaging Room 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none" />
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Reporter Name &amp; Role *</label>
+              <input id="reporterNameInput" type="text" required placeholder="e.g., Sr. Grace K. (Nurse In-Charge)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-mrrh-600" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Phone / Intercom Extension</label>
+              <input id="contactPhoneInput" type="text" placeholder="e.g., +256 77... or Ext 204" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-mrrh-600" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Equipment Name &amp; Type *</label>
-              <input id="equipmentNameInput" type="text" required placeholder="e.g., Patient Monitor, Infusion Pump, Autoclave" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none" />
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Equipment Name / Model *</label>
+              <input id="equipmentNameInput" type="text" required placeholder="e.g., Patient Monitor, Infusion Pump" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-mrrh-600" />
             </div>
+
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Asset Tag / Serial No.</label>
-              <input id="assetTagInput" type="text" placeholder="e.g., MRRH-BIO-0412 (optional)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none" />
+              <input id="assetTagInput" type="text" placeholder="e.g., MRRH-BIO-0412" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-mrrh-600" />
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Priority / Urgency *</label>
-              <select id="prioritySelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-mrrh-600 outline-none">
-                <option value="Critical">Critical (Life-Support / Down)</option>
-                <option value="High">High (Urgent Clinical Impact)</option>
-                <option value="Medium" selected>Medium (Degraded / Workaround)</option>
-                <option value="Low">Low (Routine / Preventive)</option>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Urgency / Priority *</label>
+              <select id="prioritySelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-mrrh-600">
+                <option value="Critical">Critical (Life-support / Theatre down)</option>
+                <option value="High" selected>High (Ward operations impacted)</option>
+                <option value="Medium">Medium (Intermittent / Partial fault)</option>
+                <option value="Low">Low (Routine check / Cosmetic)</option>
               </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Reported By (Name) *</label>
-              <input id="reporterNameInput" type="text" required placeholder="e.g., Sr. Sarah N." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Phone / Ext. *</label>
-              <input id="reporterContactInput" type="text" required placeholder="e.g., 0772xxxxxx / Ext 112" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Fault Description / Error Code *</label>
-            <textarea id="descriptionInput" rows="4" required placeholder="Describe what happened, any error codes displayed, unusual sounds/leaks, or whether patients are currently affected..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-mrrh-600 outline-none"></textarea>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Fault Description &amp; Error Codes *</label>
+            <textarea id="descriptionInput" rows="4" required placeholder="Describe what happened, any alarm codes, power/battery behavior, and whether a backup unit is available..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-mrrh-600"></textarea>
           </div>
 
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
-            <label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-dashed border-slate-300 hover:border-mrrh-600 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-700 transition">
-              <i class="fa-solid fa-camera text-mrrh-600 text-sm"></i>
-              <span id="photoLabelText">Attach Equipment Photo (optional)</span>
-              <input id="faultPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoPreview(event)" />
-            </label>
-            <button type="submit" class="px-6 py-3 rounded-xl bg-mrrh-600 hover:bg-mrrh-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-paper-plane"></i> Submit Maintenance Request
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300">
+            <div class="flex items-center gap-3">
+              <label class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer transition">
+                <i class="fa-solid fa-camera mr-1.5"></i> Attach Photo (Optional)
+                <input type="file" accept="image/*" class="hidden" onchange="handleFaultPhoto(event)" />
+              </label>
+              <span id="photoFileLabel" class="text-xs text-slate-500">Auto-compressed for fast upload</span>
+            </div>
+            <img id="photoPreview" src="" alt="Fault preview" class="hidden w-16 h-16 rounded-xl object-cover border border-slate-300" />
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="reset" onclick="clearPhotoPreview()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+              Clear
+            </button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i> Submit Ticket to Biomed Unit
             </button>
           </div>
-          <div id="photoPreviewWrap" class="hidden">
-            <div class="relative inline-block">
-              <img id="photoPreviewImg" src="" alt="Fault preview" class="h-24 w-auto rounded-xl border border-slate-200 object-cover" />
-              <button type="button" onclick="clearPhotoPreview()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold shadow hover:bg-rose-700">&times;</button>
-            </div>
-          </div>
         </form>
-
-        <!-- Sidebar Quick Guide & Recent Activity -->
-        <aside class="space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <h3 class="font-extrabold text-sm text-mrrh-950 flex items-center gap-2 mb-3">
-              <i class="fa-solid fa-bolt text-amber-500"></i> Response Priority Guide
-            </h3>
-            <ul class="space-y-2.5 text-xs">
-              <li class="flex items-start gap-2.5">
-                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold shrink-0">Critical</span>
-                <span class="text-slate-600">Life-support down (ventilators, monitors, oxygen concentrators). Target response: <strong>&lt; 30 min</strong>.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">High</span>
-                <span class="text-slate-600">Major clinical delay with no spare unit. Target response: <strong>2 hrs</strong>.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold shrink-0">Medium</span>
-                <span class="text-slate-600">Partial malfunction or backup device available. Target: <strong>Same day</strong>.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold shrink-0">Low</span>
-                <span class="text-slate-600">Preventive maintenance, calibration, or cosmetic issue.</span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="bg-mrrh-50 rounded-2xl border border-mrrh-100 p-5">
-            <h3 class="font-extrabold text-sm text-mrrh-950 mb-2">
-              <i class="fa-solid fa-shield-halved text-mrrh-600 mr-1.5"></i> Safety Reminder
-            </h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Do <strong>not</strong> attempt internal electrical repairs on faulty medical devices. Unplug unsafe equipment, place a <em>"DO NOT USE — REPORTED TO BIOMED"</em> tag on it, and log the fault here.
-            </p>
-          </div>
-        </aside>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 2: TICKETS LIST & TWO-WAY COMMUNICATION THREAD                 -->
-    <!-- =================================================================== -->
-    <section id="view-tickets" class="hidden space-y-5">
-      <!-- Filter Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <div class="relative flex-1 min-w-[200px]">
-            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="ticketSearchInput" oninput="renderTicketsList()" type="text" placeholder="Search ticket ID, equipment, department..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-mrrh-600" />
-          </div>
+    <!-- VIEW 2: TICKETS & TWO-WAY COMMUNICATION -->
+    <section id="view-tickets" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+        <div class="flex flex-wrap gap-2 flex-1">
+          <input id="ticketSearchInput" type="text" oninput="renderTicketsList()" placeholder="Search ticket ID, equipment, asset tag..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm flex-1 min-w-[200px] outline-none focus:ring-2 focus:ring-mrrh-600" />
           <select id="filterDeptSelect" onchange="renderTicketsList()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
-            <option value="ALL">All Departments</option>
+            <option value="">All Departments</option>
           </select>
           <select id="filterStatusSelect" onchange="renderTicketsList()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none">
-            <option value="ALL">All Statuses</option>
+            <option value="">All Statuses</option>
             <option value="Open">Open</option>
             <option value="In Progress">In Progress</option>
             <option value="Awaiting Parts">Awaiting Parts</option>
             <option value="Resolved">Resolved</option>
           </select>
         </div>
-        <button onclick="exportTicketsCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 shrink-0">
-          <i class="fa-solid fa-file-csv text-emerald-600"></i> Export CSV
+        <button type="button" onclick="exportTicketsCSV()" class="px-4 py-2 rounded-xl bg-mrrh-900 hover:bg-mrrh-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shrink-0">
+          <i class="fa-solid fa-file-csv"></i> Export CSV
         </button>
       </div>
 
-      <!-- Split Pane: Ticket List & Live Thread -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- Left: Ticket Cards -->
-        <div id="ticketsListContainer" class="lg:col-span-5 space-y-3 max-h-[70vh] overflow-y-auto pr-1"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Ticket List -->
+        <div id="ticketsListContainer" class="lg:col-span-5 space-y-3 max-h-[72vh] overflow-y-auto pr-1"></div>
 
-        <!-- Right: Selected Ticket Details & Communication Thread -->
-        <div id="ticketDetailContainer" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[420px] flex flex-col">
-          <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
-            <i class="fa-regular fa-comments text-4xl mb-3 text-slate-300"></i>
-            <p class="text-sm font-semibold text-slate-600">Select a maintenance ticket</p>
-            <p class="text-xs mt-1">View equipment details, update repair status, or message the assigned biomedical engineer.</p>
-          </div>
+        <!-- Ticket Detail & Live Chat -->
+        <div id="ticketDetailContainer" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[460px] flex flex-col justify-center items-center p-6 text-center text-slate-400">
+          <i class="fa-solid fa-inbox text-4xl mb-2"></i>
+          <p class="text-sm font-medium">Select a maintenance ticket to view details and chat with Biomedical Engineering.</p>
         </div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 3: BIOMEDICAL ENGINEERING UNIT DASHBOARD & SETTINGS            -->
-    <!-- =================================================================== -->
+    <!-- VIEW 3: BIOMEDICAL ENGINEERING UNIT DASHBOARD -->
     <section id="view-biomed" class="hidden space-y-6">
       <!-- KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold text-slate-500 uppercase">Total Tickets</div>
-          <div id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold text-mrrh-950 mt-1">0</div>
+          <div id="kpiTotal" class="text-3xl font-extrabold text-mrrh-950 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-          <div class="text-xs font-bold text-rose-600 uppercase">Critical Open</div>
-          <div id="kpiCritical" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-bold text-rose-600 uppercase">Critical / Open</div>
+          <div id="kpiCriticalOpen" class="text-3xl font-extrabold text-rose-600 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold text-amber-600 uppercase">In Progress / Parts</div>
-          <div id="kpiActive" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          <div id="kpiActive" class="text-3xl font-extrabold text-amber-600 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold text-emerald-600 uppercase">Resolved</div>
-          <div id="kpiResolved" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="kpiResolved" class="text-3xl font-extrabold text-emerald-600 mt-1">0</div>
         </div>
       </div>
 
       <!-- Charts -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-extrabold text-sm text-mrrh-950 mb-3">Tickets by Status</h3>
-          <div class="h-60 relative">
-            <canvas id="statusChart"></canvas>
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">Tickets by Repair Status</h3>
+          <div class="h-64"><canvas id="statusChart"></canvas></div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-extrabold text-sm text-mrrh-950 mb-3">Reports by Hospital Department</h3>
-          <div class="h-60 relative">
-            <canvas id="deptChart"></canvas>
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">Faults by Hospital Department</h3>
+          <div class="h-64"><canvas id="deptChart"></canvas></div>
         </div>
       </div>
 
-      <!-- GitHub Pages Multi-Device Sync (Optional Firebase Setup) -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <!-- Cross-Device Firebase Firestore Sync Setup -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 class="font-extrabold text-base text-mrrh-950 flex items-center gap-2">
-              <i class="fa-solid fa-cloud text-mrrh-600"></i> Live Multi-Device Sync (For GitHub Pages)
-            </h3>
-            <p class="text-xs text-slate-600 mt-1">
-              Right now this portal saves data locally in your browser (ideal for demoing on one device). To let all MRRH wards and biomedical engineers chat in real time across phones and computers on GitHub Pages, paste your free Firebase Web App config JSON below.
-            </p>
+            <h3 class="text-base font-extrabold text-mrrh-950">Live Multi-Device Sync (Firebase Firestore)</h3>
+            <p class="text-xs text-slate-500">Connect a free Firebase Firestore database so hospital wards and biomedical engineers exchange tickets and replies across different phones and PCs.</p>
           </div>
-          <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 shrink-0">
-            Reset Demo Tickets
-          </button>
+          <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold self-start">GitHub Pages Ready</span>
         </div>
 
-        <textarea id="firebaseConfigInput" rows="5" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "mrrh-biomed.firebaseapp.com",
-  "projectId": "mrrh-biomed",
-  "storageBucket": "mrrh-biomed.appspot.com",
-  "messagingSenderId": "123456789",
-  "appId": "1:123456789:web:abcdef"
-}' class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-mrrh-600"></textarea>
+        <textarea id="firebaseConfigInput" rows="5" placeholder='Paste Firebase Web Config JSON, e.g. {"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-mrrh-600"></textarea>
 
-        <div class="flex flex-wrap gap-2.5">
-          <button onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+        <div class="flex flex-wrap gap-3">
+          <button type="button" onclick="saveFirebaseConfig()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
             Connect Live Database
           </button>
-          <button onclick="disconnectFirebase()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
-            Use Local Demo Mode
+          <button type="button" onclick="clearFirebaseConfig()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            Disconnect (Local Demo)
           </button>
         </div>
       </div>
     </section>
-
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>&copy; 2026 Mbarara Regional Referral Hospital — Biomedical Engineering Maintenance Unit</span>
-      <span>Hosted via GitHub Pages</span>
-    </div>
+  <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
+    Mbarara Regional Referral Hospital (MRRH) &bull; Biomedical Engineering Maintenance Portal
   </footer>
 
   <!-- Firebase Compat SDKs (Optional live cloud sync) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
@@ -385,84 +345,90 @@
     // =========================================================================
     const STORAGE_KEY = 'mrrh_biomed_tickets_v1';
     const FB_KEY = 'mrrh_biomed_fb_config_v1';
+    const ROLE_KEY = 'mrrh_biomed_device_role_v1';
+    const BIOMED_PASSCODE_KEY = 'mrrh_biomed_passcode_v1';
+    const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'mrrh-biomed-portal';
+
+    const ENGINEERS = [
+      'Unassigned',
+      'Eng. Tumusiime (Lead Biomed)',
+      'Eng. Nabirye (Imaging & X-Ray)',
+      'Eng. Kato (ICU & Life Support)',
+      'Eng. Mugisha (Theatre & Sterilization)'
+    ];
 
     let tickets = [];
     let selectedTicketId = null;
     let pendingPhotoBase64 = '';
     let useFirebase = false;
+    let fbAuth = null;
     let fbDb = null;
     let statusChartInst = null;
     let deptChartInst = null;
 
-    const ENGINEERS = [
-      'Unassigned',
-      'Eng. Tumusiime (Lead Biomed)',
-      'Eng. Asiimwe (Imaging & Lab)',
-      'Eng. Mugisha (ICU & Life Support)',
-      'Tech. Namara (General Wards)'
-    ];
+    let deviceSession = {
+      role: 'department', // 'department' | 'biomed'
+      department: 'Intensive Care Unit (ICU)',
+      name: 'Ward Staff'
+    };
 
     function getSeedTickets() {
       const now = Date.now();
       return [
         {
-          id: 'MRRH-2026-101',
+          id: 'MRRH-1042',
           department: 'Intensive Care Unit (ICU)',
-          location: 'ICU Bed 3',
-          equipmentName: 'Multiparameter Patient Monitor',
-          assetTag: 'MRRH-ICU-0089',
+          reporter: 'Sr. Grace K. (Nurse In-Charge)',
+          phone: 'Ext 214',
+          equipment: 'Mindray BeneVision Patient Monitor',
+          assetTag: 'MRRH-ICU-019',
           priority: 'Critical',
           status: 'In Progress',
-          assignedTo: 'Eng. Mugisha (ICU & Life Support)',
-          reporterName: 'Sr. Grace K.',
-          reporterContact: 'Ext 214',
-          description: 'SpO2 sensor intermittently disconnects and battery shows 0% even when plugged into wall socket.',
+          assignedTo: 'Eng. Kato (ICU & Life Support)',
+          description: 'SpO2 sensor port intermittently disconnects and triggers false low-saturation alarms.',
           photo: '',
-          createdAt: now - 3 * 3600 * 1000,
-          updatedAt: now - 45 * 60 * 1000,
+          createdAt: now - 3600 * 1000 * 5,
+          updatedAt: now - 3600 * 1000 * 1,
           messages: [
-            { sender: 'Sr. Grace K. (ICU)', role: 'department', text: 'Reported fault. Unit is currently on a backup monitor.', time: now - 3 * 3600 * 1000 },
-            { sender: 'Eng. Mugisha (Biomed)', role: 'biomed', text: 'Received. I am heading up with a spare power board and SpO2 probe to inspect.', time: now - 45 * 60 * 1000 }
+            { sender: 'Sr. Grace K. (ICU)', role: 'department', text: 'Monitor on Bed 3 keeps dropping SpO2 readings.', time: now - 3600 * 1000 * 5 },
+            { sender: 'Eng. Kato (Biomed)', role: 'biomed', text: 'On my way to ICU with a replacement cable to test the board.', time: now - 3600 * 1000 * 1 }
           ]
         },
         {
-          id: 'MRRH-2026-102',
-          department: 'Neonatal Intensive Care (NICU)',
-          location: 'NICU Room A',
-          equipmentName: 'Infant Radiant Warmer',
-          assetTag: 'MRRH-NICU-0014',
+          id: 'MRRH-1041',
+          department: 'Maternity & Labour Ward',
+          reporter: 'Midwife Allen M.',
+          phone: '+256 772 000 111',
+          equipment: 'Fetal Doppler / CTG Machine',
+          assetTag: 'MRRH-MAT-008',
           priority: 'High',
           status: 'Awaiting Parts',
           assignedTo: 'Eng. Tumusiime (Lead Biomed)',
-          reporterName: 'Dr. Mwesigye',
-          reporterContact: '0772-123456',
-          description: 'Temperature alarm triggers after 15 minutes of operation. Skin probe cable appears frayed.',
+          description: 'Thermal printer feed roller slips; trace paper jams during contractions.',
           photo: '',
-          createdAt: now - 26 * 3600 * 1000,
-          updatedAt: now - 5 * 3600 * 1000,
+          createdAt: now - 3600 * 1000 * 26,
+          updatedAt: now - 3600 * 1000 * 4,
           messages: [
-            { sender: 'Dr. Mwesigye (NICU)', role: 'department', text: 'Unit tagged out of service until probe is replaced.', time: now - 26 * 3600 * 1000 },
-            { sender: 'Eng. Tumusiime (Biomed)', role: 'biomed', text: 'Confirmed faulty skin temperature probe. Requisition sent to stores for replacement.', time: now - 5 * 3600 * 1000 }
+            { sender: 'Midwife Allen M. (Maternity)', role: 'department', text: 'Paper jams on every second printout.', time: now - 3600 * 1000 * 26 },
+            { sender: 'Eng. Tumusiime (Biomed)', role: 'biomed', text: 'Confirmed worn roller gear. Logged in spare-parts requisition.', time: now - 3600 * 1000 * 4 }
           ]
         },
         {
-          id: 'MRRH-2026-103',
+          id: 'MRRH-1040',
           department: 'Clinical Laboratory',
-          location: 'Haematology Bench',
-          equipmentName: 'Benchtop Centrifuge',
-          assetTag: 'MRRH-LAB-0204',
+          reporter: 'Lab Tech Brian O.',
+          phone: 'Ext 309',
+          equipment: 'Hematology Analyzer',
+          assetTag: 'MRRH-LAB-003',
           priority: 'Medium',
           status: 'Resolved',
-          assignedTo: 'Eng. Asiimwe (Imaging & Lab)',
-          reporterName: 'Tech. Kato J.',
-          reporterContact: 'Ext 308',
-          description: 'Lid latch does not lock firmly; unit refuses to spin past 1000 RPM.',
+          assignedTo: 'Eng. Nabirye (Imaging & X-Ray)',
+          description: 'Sample probe clogged after QC run; error E-12 displayed.',
           photo: '',
-          createdAt: now - 48 * 3600 * 1000,
-          updatedAt: now - 12 * 3600 * 1000,
+          createdAt: now - 3600 * 1000 * 54,
+          updatedAt: now - 3600 * 1000 * 30,
           messages: [
-            { sender: 'Tech. Kato J. (Lab)', role: 'department', text: 'Please check the lid interlock switch.', time: now - 48 * 3600 * 1000 },
-            { sender: 'Eng. Asiimwe (Biomed)', role: 'biomed', text: 'Cleaned and realigned the interlock latch. Tested at 4000 RPM—ready for clinical use.', time: now - 12 * 3600 * 1000 }
+            { sender: 'Eng. Nabirye (Biomed)', role: 'biomed', text: 'Flushed probe line and recalibrated. Ready for routine runs.', time: now - 3600 * 1000 * 30 }
           ]
         }
       ];
@@ -491,11 +457,100 @@
       }
     }
 
+    function loadDeviceSession() {
+      try {
+        const raw = localStorage.getItem(ROLE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.role) deviceSession = { ...deviceSession, ...parsed };
+        }
+      } catch (e) {
+        console.error('Failed to read device role:', e);
+      }
+      updateRoleBadgeUI();
+    }
+
+    function saveDeviceSession() {
+      localStorage.setItem(ROLE_KEY, JSON.stringify(deviceSession));
+      updateRoleBadgeUI();
+    }
+
+    function updateRoleBadgeUI() {
+      const label = document.getElementById('activeRoleLabel');
+      if (!label) return;
+      if (deviceSession.role === 'biomed') {
+        label.textContent = `Biomed: ${deviceSession.name}`;
+      } else {
+        const shortDept = (deviceSession.department || 'Department').split('(')[0].trim();
+        label.textContent = shortDept;
+      }
+      const deptSel = document.getElementById('deptSelect');
+      const repInput = document.getElementById('reporterNameInput');
+      if (deviceSession.role === 'department' && deptSel && deviceSession.department) {
+        deptSel.value = deviceSession.department;
+      }
+      if (repInput && !repInput.value && deviceSession.name) {
+        repInput.value = deviceSession.name;
+      }
+    }
+
+    function openRoleModal() {
+      document.getElementById('roleDeptSelect').value = deviceSession.department || '';
+      document.getElementById('roleStaffNameInput').value = deviceSession.role === 'department' ? deviceSession.name : '';
+      document.getElementById('roleEngineerNameInput').value = deviceSession.role === 'biomed' ? deviceSession.name : '';
+      document.getElementById('roleBiomedPasscodeInput').value = '';
+      document.getElementById('roleModal').classList.remove('hidden');
+    }
+
+    function closeRoleModal() {
+      document.getElementById('roleModal').classList.add('hidden');
+    }
+
+    function handleDepartmentRoleLogin(e) {
+      e.preventDefault();
+      deviceSession = {
+        role: 'department',
+        department: document.getElementById('roleDeptSelect').value,
+        name: document.getElementById('roleStaffNameInput').value.trim()
+      };
+      saveDeviceSession();
+      closeRoleModal();
+      switchView('submit');
+      showToast(`Signed in as ${deviceSession.department}.`, 'success');
+    }
+
+    function handleBiomedRoleLogin(e) {
+      e.preventDefault();
+      const expectedCode = localStorage.getItem(BIOMED_PASSCODE_KEY) || 'MRRH2026';
+      const entered = document.getElementById('roleBiomedPasscodeInput').value.trim();
+      if (entered !== expectedCode) {
+        showToast('Invalid Biomedical Unit passcode.', 'error');
+        return;
+      }
+      deviceSession = {
+        role: 'biomed',
+        department: 'Biomedical Engineering Unit',
+        name: document.getElementById('roleEngineerNameInput').value.trim()
+      };
+      saveDeviceSession();
+      closeRoleModal();
+      switchView('biomed');
+      showToast(`Signed in to Biomed Unit as ${deviceSession.name}.`, 'success');
+    }
+
+    function getTicketsCollectionRef() {
+      return fbDb.collection('artifacts').doc(APP_ID).collection('public').doc('data').collection('mrrh_tickets');
+    }
+
     // =========================================================================
-    // FIREBASE CLOUD SYNC (OPTIONAL FOR LIVE GITHUB PAGES DEPLOYMENT)
+    // FIREBASE CLOUD SYNC (CROSS-DEVICE COMMUNICATION)
     // =========================================================================
     function initFirebaseIfConfigured() {
-      const raw = localStorage.getItem(FB_KEY);
+      loadDeviceSession();
+      let raw = localStorage.getItem(FB_KEY);
+      if (!raw && typeof __firebase_config !== 'undefined') {
+        raw = __firebase_config;
+      }
       if (!raw) {
         tickets = loadTicketsLocal();
         updateSyncBadge(false);
@@ -506,17 +561,30 @@
       try {
         const cfg = JSON.parse(raw);
         if (!firebase.apps.length) firebase.initializeApp(cfg);
+        fbAuth = firebase.auth();
         fbDb = firebase.firestore();
         useFirebase = true;
         updateSyncBadge(true);
         document.getElementById('firebaseConfigInput').value = raw;
 
-        fbDb.collection('mrrh_tickets').orderBy('updatedAt', 'desc').onSnapshot(snap => {
-          tickets = snap.docs.map(doc => doc.data());
-          refreshAll();
-        }, err => {
-          showToast('Cloud sync error: ' + err.message, 'error');
-        });
+        const signInPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+          ? fbAuth.signInWithCustomToken(__initial_auth_token)
+          : fbAuth.signInAnonymously();
+
+        signInPromise
+          .then(() => {
+            getTicketsCollectionRef().onSnapshot(snap => {
+              tickets = snap.docs.map(doc => doc.data()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              refreshAll();
+            }, err => {
+              showToast('Cloud sync error: ' + err.message, 'error');
+            });
+          })
+          .catch(err => {
+            showToast('Auth failed: ' + err.message, 'error');
+            tickets = loadTicketsLocal();
+            refreshAll();
+          });
       } catch (e) {
         console.error('Invalid Firebase config:', e);
         tickets = loadTicketsLocal();
@@ -532,13 +600,40 @@
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Cloud Sync';
       } else {
         badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-semibold';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Local Demo';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Local Demo (Same Device Only)';
       }
+    }
+
+    function saveFirebaseConfig() {
+      const raw = document.getElementById('firebaseConfigInput').value.trim();
+      if (!raw) {
+        showToast('Paste your Firebase config JSON first.', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing apiKey or projectId');
+        localStorage.setItem(FB_KEY, JSON.stringify(parsed));
+        showToast('Firebase config saved. Reloading...', 'success');
+        setTimeout(() => location.reload(), 700);
+      } catch (e) {
+        showToast('Invalid JSON: ' + e.message, 'error');
+      }
+    }
+
+    function clearFirebaseConfig() {
+      localStorage.removeItem(FB_KEY);
+      showToast('Disconnected Firebase. Reloading...', 'info');
+      setTimeout(() => location.reload(), 600);
     }
 
     async function persistTicket(ticket) {
       if (useFirebase && fbDb) {
-        await fbDb.collection('mrrh_tickets').doc(ticket.id).set(ticket);
+        if (!fbAuth || !fbAuth.currentUser) {
+          showToast('Waiting for cloud authentication...', 'error');
+          return;
+        }
+        await getTicketsCollectionRef().doc(ticket.id).set(ticket);
       } else {
         const idx = tickets.findIndex(t => t.id === ticket.id);
         if (idx >= 0) tickets[idx] = ticket;
@@ -548,45 +643,10 @@
       }
     }
 
-    function saveFirebaseConfig() {
-      const raw = document.getElementById('firebaseConfigInput').value.trim();
-      if (!raw) {
-        showToast('Paste a valid Firebase JSON config first.', 'error');
-        return;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing apiKey or projectId');
-        localStorage.setItem(FB_KEY, JSON.stringify(parsed));
-        showToast('Firebase connected! Reloading portal...', 'success');
-        setTimeout(() => window.location.reload(), 800);
-      } catch (e) {
-        showToast('Invalid JSON: ' + e.message, 'error');
-      }
-    }
-
-    function disconnectFirebase() {
-      localStorage.removeItem(FB_KEY);
-      showToast('Switched back to Local Demo Mode.', 'info');
-      setTimeout(() => window.location.reload(), 600);
-    }
-
-    function resetDemoData() {
-      if (useFirebase) {
-        showToast('Disconnect Firebase first to reset local demo data.', 'error');
-        return;
-      }
-      tickets = getSeedTickets();
-      selectedTicketId = null;
-      saveTicketsLocal();
-      refreshAll();
-      showToast('Demo tickets reset.', 'info');
-    }
-
     // =========================================================================
-    // PHOTO UPLOAD & COMPRESSION
+    // PHOTO COMPRESSION & FAULT SUBMISSION
     // =========================================================================
-    function handlePhotoPreview(event) {
+    function handleFaultPhoto(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -594,17 +654,17 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const MAX = 600;
+          const MAX = 640;
           let w = img.width, h = img.height;
           if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
           else if (h > MAX) { w *= MAX / h; h = MAX; }
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           pendingPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
-          document.getElementById('photoPreviewImg').src = pendingPhotoBase64;
-          document.getElementById('photoPreviewWrap').classList.remove('hidden');
-          document.getElementById('photoLabelText').textContent = 'Photo attached (' + file.name.slice(0, 18) + ')';
+          const preview = document.getElementById('photoPreview');
+          preview.src = pendingPhotoBase64;
+          preview.classList.remove('hidden');
+          document.getElementById('photoFileLabel').textContent = file.name;
         };
         img.src = e.target.result;
       };
@@ -613,54 +673,52 @@
 
     function clearPhotoPreview() {
       pendingPhotoBase64 = '';
-      document.getElementById('faultPhotoInput').value = '';
-      document.getElementById('photoPreviewWrap').classList.add('hidden');
-      document.getElementById('photoLabelText').textContent = 'Attach Equipment Photo (optional)';
+      const preview = document.getElementById('photoPreview');
+      preview.src = '';
+      preview.classList.add('hidden');
+      document.getElementById('photoFileLabel').textContent = 'Auto-compressed for fast upload';
     }
 
-    // =========================================================================
-    // SUBMIT NEW FAULT REPORT
-    // =========================================================================
-    async function handleSubmitFault(e) {
+    async function handleFaultSubmit(e) {
       e.preventDefault();
       const now = Date.now();
-      const id = 'MRRH-' + new Date().getFullYear() + '-' + String(Math.floor(100 + Math.random() * 900));
-
+      const dept = document.getElementById('deptSelect').value;
+      const reporter = document.getElementById('reporterNameInput').value.trim();
       const ticket = {
-        id,
-        department: document.getElementById('deptSelect').value,
-        location: document.getElementById('locationInput').value.trim(),
-        equipmentName: document.getElementById('equipmentNameInput').value.trim(),
-        assetTag: document.getElementById('assetTagInput').value.trim() || 'N/A',
+        id: 'MRRH-' + Math.floor(1050 + Math.random() * 8900),
+        department: dept,
+        reporter,
+        phone: document.getElementById('contactPhoneInput').value.trim(),
+        equipment: document.getElementById('equipmentNameInput').value.trim(),
+        assetTag: document.getElementById('assetTagInput').value.trim() || 'Unlabeled',
         priority: document.getElementById('prioritySelect').value,
         status: 'Open',
         assignedTo: 'Unassigned',
-        reporterName: document.getElementById('reporterNameInput').value.trim(),
-        reporterContact: document.getElementById('reporterContactInput').value.trim(),
         description: document.getElementById('descriptionInput').value.trim(),
         photo: pendingPhotoBase64,
         createdAt: now,
         updatedAt: now,
         messages: [
           {
-            sender: document.getElementById('reporterNameInput').value.trim() + ' (Dept)',
+            sender: `${reporter} (${dept.split('(')[0].trim()})`,
             role: 'department',
-            text: 'Fault logged: ' + document.getElementById('descriptionInput').value.trim(),
+            text: document.getElementById('descriptionInput').value.trim(),
             time: now
           }
         ]
       };
 
       await persistTicket(ticket);
+      selectedTicketId = ticket.id;
       document.getElementById('faultForm').reset();
       clearPhotoPreview();
-      selectedTicketId = ticket.id;
-      showToast(`Ticket ${ticket.id} sent to Biomedical Engineering Unit!`, 'success');
+      updateRoleBadgeUI();
+      showToast(`Ticket ${ticket.id} sent to Biomedical Engineering!`, 'success');
       switchView('tickets');
     }
 
     // =========================================================================
-    // TICKETS LIST, DETAIL VIEW & TWO-WAY CHAT
+    // TICKETS LIST, CHAT & BIOMED CONTROLS
     // =========================================================================
     function priorityBadge(p) {
       const map = {
@@ -669,7 +727,7 @@
         Medium: 'bg-sky-100 text-sky-800 border-sky-200',
         Low: 'bg-slate-100 text-slate-700 border-slate-200'
       };
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${map[p] || map.Medium}">${escapeHtml(p)}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${map[p] || map.Low}">${escapeHtml(p)}</span>`;
     }
 
     function statusBadge(s) {
@@ -679,60 +737,54 @@
         'Awaiting Parts': 'bg-purple-50 text-purple-700 border-purple-200',
         Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200'
       };
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${map[s] || map.Open}">${escapeHtml(s)}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${map[s] || map.Open}">${escapeHtml(s)}</span>`;
     }
 
     function populateDeptFilter() {
       const sel = document.getElementById('filterDeptSelect');
       const current = sel.value;
-      const depts = Array.from(new Set(tickets.map(t => t.department))).sort();
-      sel.innerHTML = `<option value="ALL">All Departments</option>` +
-        depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-      if (depts.includes(current)) sel.value = current;
+      const depts = [...new Set(tickets.map(t => t.department))].sort();
+      sel.innerHTML = '<option value="">All Departments</option>' + depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      sel.value = current;
+    }
+
+    function getFilteredTickets() {
+      const q = (document.getElementById('ticketSearchInput').value || '').trim().toLowerCase();
+      const dept = document.getElementById('filterDeptSelect').value;
+      const status = document.getElementById('filterStatusSelect').value;
+
+      return tickets.filter(t => {
+        if (dept && t.department !== dept) return false;
+        if (status && t.status !== status) return false;
+        if (q) {
+          const hay = `${t.id} ${t.equipment} ${t.assetTag} ${t.department} ${t.description}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
     function renderTicketsList() {
-      const q = (document.getElementById('ticketSearchInput').value || '').trim().toLowerCase();
-      const deptFilter = document.getElementById('filterDeptSelect').value;
-      const statusFilter = document.getElementById('filterStatusSelect').value;
-
-      const filtered = [...tickets]
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .filter(t => {
-          if (deptFilter !== 'ALL' && t.department !== deptFilter) return false;
-          if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
-          if (q) {
-            const hay = `${t.id} ${t.department} ${t.equipmentName} ${t.location} ${t.reporterName}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
+      const list = getFilteredTickets();
       const container = document.getElementById('ticketsListContainer');
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-xs">
-            No tickets match your filters.
-          </div>`;
+      if (!selectedTicketId && list.length) selectedTicketId = list[0].id;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">No matching maintenance tickets.</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(t => {
+      container.innerHTML = list.map(t => {
         const active = t.id === selectedTicketId;
         return `
-          <button type="button" onclick="selectTicket('${t.id}')" class="w-full text-left p-4 rounded-2xl border transition shadow-xs ${
-            active ? 'bg-mrrh-50 border-mrrh-600 ring-2 ring-mrrh-600/15' : 'bg-white border-slate-200 hover:border-mrrh-600/60'
-          }">
+          <button type="button" onclick="selectTicket('${t.id}')" class="w-full text-left bg-white rounded-2xl border p-4 transition shadow-xs ${active ? 'border-mrrh-600 ring-2 ring-mrrh-600/20' : 'border-slate-200 hover:border-slate-300'}">
             <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="font-mono text-xs font-extrabold text-mrrh-700">${escapeHtml(t.id)}</span>
+              <span class="font-mono text-xs font-extrabold text-mrrh-800">${escapeHtml(t.id)}</span>
               <div class="flex items-center gap-1.5">${priorityBadge(t.priority)} ${statusBadge(t.status)}</div>
             </div>
-            <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(t.equipmentName)}</div>
-            <div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(t.department)} &bull; ${escapeHtml(t.location)}</div>
-            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-              <span><i class="fa-regular fa-comment-dots mr-1"></i>${(t.messages || []).length} updates</span>
-              <span>${new Date(t.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-            </div>
+            <div class="font-bold text-sm text-slate-900">${escapeHtml(t.equipment)}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(t.department)} &bull; Tag: ${escapeHtml(t.assetTag)}</div>
+            <p class="text-xs text-slate-600 mt-2 line-clamp-2">${escapeHtml(t.description)}</p>
           </button>
         `;
       }).join('');
@@ -748,14 +800,12 @@
       const container = document.getElementById('ticketDetailContainer');
       const t = tickets.find(x => x.id === selectedTicketId);
       if (!t) {
-        container.innerHTML = `
-          <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
-            <i class="fa-regular fa-comments text-4xl mb-3 text-slate-300"></i>
-            <p class="text-sm font-semibold text-slate-600">Select a maintenance ticket</p>
-            <p class="text-xs mt-1">View equipment details, update repair status, or message the assigned biomedical engineer.</p>
-          </div>`;
+        container.className = 'lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[460px] flex flex-col justify-center items-center p-6 text-center text-slate-400';
+        container.innerHTML = `<i class="fa-solid fa-inbox text-4xl mb-2"></i><p class="text-sm font-medium">Select a maintenance ticket to view details and chat with Biomedical Engineering.</p>`;
         return;
       }
+
+      container.className = 'lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden';
 
       const engineerOptions = ENGINEERS.map(eng =>
         `<option value="${escapeHtml(eng)}" ${t.assignedTo === eng ? 'selected' : ''}>${escapeHtml(eng)}</option>`
@@ -765,60 +815,53 @@
         `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`
       ).join('');
 
+      const isBiomedDevice = deviceSession.role === 'biomed';
+      const controlAttr = isBiomedDevice ? '' : 'disabled title="Switch to Biomed Unit device role to change status or assignment"';
+
       const messagesHtml = (t.messages || []).map(m => {
         const isBiomed = m.role === 'biomed';
         return `
-          <div class="flex ${isBiomed ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm ${
-              isBiomed ? 'bg-mrrh-700 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm border border-slate-200'
-            }">
-              <div class="text-[10px] font-bold mb-1 ${isBiomed ? 'text-sky-200' : 'text-mrrh-700'}">
-                ${escapeHtml(m.sender)} &bull; ${new Date(m.time).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' })}
-              </div>
-              <div class="leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</div>
+          <div class="flex flex-col ${isBiomed ? 'items-end' : 'items-start'}">
+            <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm ${isBiomed ? 'bg-mrrh-900 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+              <div class="text-[10px] font-bold opacity-75 mb-0.5">${escapeHtml(m.sender)} &bull; ${new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              <div>${escapeHtml(m.text)}</div>
             </div>
           </div>
         `;
       }).join('');
 
-      const photoHtml = t.photo
-        ? `<img src="${t.photo}" alt="Equipment fault" class="mt-3 max-h-48 rounded-xl border border-slate-200 object-cover" />`
+      const photoBlock = t.photo
+        ? `<img src="${t.photo}" alt="Fault attachment" class="mt-3 max-h-48 rounded-xl border border-slate-200 object-cover" />`
         : '';
 
       container.innerHTML = `
-        <!-- Header -->
-        <div class="p-5 border-b border-slate-200 space-y-3">
+        <div class="p-5 border-b border-slate-200 bg-slate-50 space-y-3">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-extrabold text-mrrh-700 bg-mrrh-50 px-2 py-0.5 rounded-lg border border-mrrh-100">${escapeHtml(t.id)}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-xs font-extrabold text-mrrh-800">${escapeHtml(t.id)}</span>
                 ${priorityBadge(t.priority)}
                 ${statusBadge(t.status)}
               </div>
-              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">${escapeHtml(t.equipmentName)}</h3>
-              <p class="text-xs text-slate-500">
-                <strong>${escapeHtml(t.department)}</strong> &bull; ${escapeHtml(t.location)} &bull; Tag: <span class="font-mono">${escapeHtml(t.assetTag)}</span>
-              </p>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">${escapeHtml(t.equipment)}</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(t.department)} &bull; Reporter: ${escapeHtml(t.reporter)} ${t.phone ? '&bull; ' + escapeHtml(t.phone) : ''}</p>
             </div>
+            <span class="text-xs font-mono bg-white px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700">Tag: ${escapeHtml(t.assetTag)}</span>
           </div>
-
-          <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200">
-            <div class="font-semibold text-slate-800 mb-1">Reported by ${escapeHtml(t.reporterName)} (${escapeHtml(t.reporterContact)})</div>
-            <p>${escapeHtml(t.description)}</p>
-            ${photoHtml}
-          </div>
+          <p class="text-xs sm:text-sm text-slate-700 bg-white p-3 rounded-xl border border-slate-200">${escapeHtml(t.description)}</p>
+          ${photoBlock}
 
           <!-- Biomed Unit Controls -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Repair Status</label>
-              <select onchange="updateTicketField('${t.id}', 'status', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Repair Status ${isBiomedDevice ? '' : '(Biomed Only)'}</label>
+              <select ${controlAttr} onchange="updateTicketField('${t.id}', 'status', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none disabled:bg-slate-100 disabled:text-slate-500">
                 ${statusOptions}
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Assigned Engineer</label>
-              <select onchange="updateTicketField('${t.id}', 'assignedTo', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Assigned Engineer ${isBiomedDevice ? '' : '(Biomed Only)'}</label>
+              <select ${controlAttr} onchange="updateTicketField('${t.id}', 'assignedTo', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none disabled:bg-slate-100 disabled:text-slate-500">
                 ${engineerOptions}
               </select>
             </div>
@@ -832,12 +875,11 @@
 
         <!-- Reply Composer -->
         <form onsubmit="handleSendMessage(event, '${t.id}')" class="p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl space-y-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="replyRoleSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white outline-none">
-              <option value="department">Reply as Department Staff</option>
-              <option value="biomed">Reply as Biomedical Engineer</option>
-            </select>
-            <input id="replySenderInput" type="text" placeholder="Your name (optional)" class="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none" />
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-600">
+              Sending as: <strong class="text-mrrh-800">${escapeHtml(deviceSession.name)}</strong> (${isBiomedDevice ? 'Biomedical Engineer' : escapeHtml(deviceSession.department)})
+            </span>
+            <button type="button" onclick="openRoleModal()" class="text-mrrh-700 hover:underline font-semibold">Switch Role</button>
           </div>
           <div class="flex gap-2">
             <input id="replyTextInput" type="text" required placeholder="Type an update, spare-part note, or question..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none focus:ring-2 focus:ring-mrrh-600" />
@@ -853,13 +895,18 @@
     }
 
     async function updateTicketField(id, field, value) {
+      if (deviceSession.role !== 'biomed') {
+        showToast('Only the Biomedical Engineering Unit can change ticket status or assignment.', 'error');
+        renderTicketDetail();
+        return;
+      }
       const t = tickets.find(x => x.id === id);
       if (!t) return;
       t[field] = value;
       t.updatedAt = Date.now();
       t.messages = t.messages || [];
       t.messages.push({
-        sender: 'Biomed System Log',
+        sender: deviceSession.name + ' (Biomed)',
         role: 'biomed',
         text: field === 'status' ? `Status updated to "${value}".` : `Ticket assigned to ${value}.`,
         time: Date.now()
@@ -872,78 +919,58 @@
       e.preventDefault();
       const t = tickets.find(x => x.id === id);
       if (!t) return;
-      const role = document.getElementById('replyRoleSelect').value;
-      const senderInput = document.getElementById('replySenderInput').value.trim();
       const text = document.getElementById('replyTextInput').value.trim();
       if (!text) return;
 
-      const sender = senderInput || (role === 'biomed' ? 'Biomedical Engineer' : t.reporterName + ' (Dept)');
+      const isBiomed = deviceSession.role === 'biomed';
+      const sender = isBiomed
+        ? `${deviceSession.name} (Biomed)`
+        : `${deviceSession.name} (${deviceSession.department.split('(')[0].trim()})`;
       t.messages = t.messages || [];
-      t.messages.push({ sender, role, text, time: Date.now() });
+      t.messages.push({ sender, role: isBiomed ? 'biomed' : 'department', text, time: Date.now() });
       t.updatedAt = Date.now();
       await persistTicket(t);
       document.getElementById('replyTextInput').value = '';
     }
 
     // =========================================================================
-    // ANALYTICS DASHBOARD & CSV EXPORT
+    // ANALYTICS & CSV EXPORT
     // =========================================================================
     function renderAnalytics() {
       const total = tickets.length;
-      const criticalOpen = tickets.filter(t => t.priority === 'Critical' && t.status !== 'Resolved').length;
+      const critOpen = tickets.filter(t => t.priority === 'Critical' && t.status !== 'Resolved').length;
       const active = tickets.filter(t => t.status === 'In Progress' || t.status === 'Awaiting Parts').length;
       const resolved = tickets.filter(t => t.status === 'Resolved').length;
 
       document.getElementById('kpiTotal').textContent = total;
-      document.getElementById('kpiCritical').textContent = criticalOpen;
+      document.getElementById('kpiCriticalOpen').textContent = critOpen;
       document.getElementById('kpiActive').textContent = active;
       document.getElementById('kpiResolved').textContent = resolved;
 
-      const statusCounts = {
-        Open: tickets.filter(t => t.status === 'Open').length,
-        'In Progress': tickets.filter(t => t.status === 'In Progress').length,
-        'Awaiting Parts': tickets.filter(t => t.status === 'Awaiting Parts').length,
-        Resolved: resolved
-      };
-
-      const deptCounts = {};
-      tickets.forEach(t => {
-        const shortName = t.department.split('(')[0].trim();
-        deptCounts[shortName] = (deptCounts[shortName] || 0) + 1;
-      });
+      const statuses = ['Open', 'In Progress', 'Awaiting Parts', 'Resolved'];
+      const statusCounts = statuses.map(s => tickets.filter(t => t.status === s).length);
 
       if (statusChartInst) statusChartInst.destroy();
-      const sCtx = document.getElementById('statusChart').getContext('2d');
-      statusChartInst = new Chart(sCtx, {
+      statusChartInst = new Chart(document.getElementById('statusChart'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(statusCounts),
-          datasets: [{
-            data: Object.values(statusCounts),
-            backgroundColor: ['#e11d48', '#d97706', '#7c3aed', '#059669'],
-            borderWidth: 2,
-            borderColor: '#ffffff'
-          }]
+          labels: statuses,
+          datasets: [{ data: statusCounts, backgroundColor: ['#e11d48', '#d97706', '#7c3aed', '#059669'] }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
-        }
+        options: { responsive: true, maintainAspectRatio: false }
       });
 
+      const deptMap = {};
+      tickets.forEach(t => { deptMap[t.department] = (deptMap[t.department] || 0) + 1; });
+      const deptLabels = Object.keys(deptMap);
+      const deptCounts = Object.values(deptMap);
+
       if (deptChartInst) deptChartInst.destroy();
-      const dCtx = document.getElementById('deptChart').getContext('2d');
-      deptChartInst = new Chart(dCtx, {
+      deptChartInst = new Chart(document.getElementById('deptChart'), {
         type: 'bar',
         data: {
-          labels: Object.keys(deptCounts),
-          datasets: [{
-            label: 'Fault Reports',
-            data: Object.values(deptCounts),
-            backgroundColor: '#0b6ea8',
-            borderRadius: 6
-          }]
+          labels: deptLabels,
+          datasets: [{ label: 'Tickets', data: deptCounts, backgroundColor: '#155182', borderRadius: 6 }]
         },
         options: {
           responsive: true,
@@ -955,31 +982,31 @@
     }
 
     function exportTicketsCSV() {
-      const headers = ['Ticket ID', 'Department', 'Location', 'Equipment', 'Asset Tag', 'Priority', 'Status', 'Assigned Engineer', 'Reported By', 'Contact', 'Description', 'Last Updated'];
+      const headers = ['Ticket ID', 'Department', 'Reporter', 'Phone', 'Equipment', 'Asset Tag', 'Priority', 'Status', 'Assigned Engineer', 'Created At', 'Description'];
       const rows = tickets.map(t => [
-        t.id, t.department, t.location, t.equipmentName, t.assetTag, t.priority, t.status, t.assignedTo, t.reporterName, t.reporterContact, t.description,
-        new Date(t.updatedAt).toLocaleString()
+        t.id, t.department, t.reporter, t.phone, t.equipment, t.assetTag,
+        t.priority, t.status, t.assignedTo, new Date(t.createdAt).toISOString(), t.description
       ]);
-      const csv = [headers, ...rows]
-        .map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\r\n');
-
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `MRRH_Biomed_Maintenance_Log_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
+      a.download = `MRRH_Biomed_Tickets_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Maintenance log exported as CSV.', 'success');
+      showToast('CSV report exported.', 'success');
     }
 
     // =========================================================================
-    // NAVIGATION & UTILITIES
+    // NAVIGATION & HELPERS
     // =========================================================================
     function switchView(view) {
+      if (view === 'biomed' && deviceSession.role !== 'biomed') {
+        openRoleModal();
+        showToast('Sign in with the Biomed Unit passcode to access the Biomed dashboard.', 'info');
+        return;
+      }
       ['submit', 'tickets', 'biomed'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
         const btn = document.getElementById('nav-' + v);
@@ -1011,20 +1038,16 @@
     }
 
     function showToast(msg, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
       const colors = {
         success: 'bg-emerald-900 border-emerald-700 text-white',
         error: 'bg-rose-900 border-rose-700 text-white',
         info: 'bg-mrrh-950 border-slate-700 text-white'
       };
+      const el = document.createElement('div');
       el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
       el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 3500);
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3400);
     }
 
     function escapeHtml(str) {
@@ -1035,9 +1058,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      initFirebaseIfConfigured();
-    });
+    window.addEventListener('DOMContentLoaded', initFirebaseIfConfigured);
   </script>
 </body>
 </html>
